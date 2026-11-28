@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Herramientas para el alumno · Industrial FRC</title>
+<meta name="description" content="Herramientas hechas por estudiantes para estudiantes de Ingeniería Industrial, UTN FRC: calculadora de la excepción de 30 hs, simulador de horarios y más.">
+<meta property="og:title" content="Herramientas para el alumno · Industrial FRC">
+<meta property="og:description" content="Calculadora de la excepción de 30 hs, simulador de horarios y más. Hechas por estudiantes, para estudiantes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#08111a);--ink:light-dark(#0b0d14,#e8ebf5);--mute:light-dark(#4a5563,#9fb0c2);
+--zone:light-dark(#eaf6fe,#0f1d2b);--line:light-dark(#cfe3f2,#23384d);--co2:light-dark(#0b6fb0,#5cc3ff);--gold:#f7b014;
+--card:light-dark(#ffffff,#0c1824)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif}
+.strip{background:linear-gradient(120deg,#0b6fb0,#1d8fd6 60%,#3aaef0);color:#fff;padding:clamp(22px,3.5vw,40px) max(5vw,16px);border-bottom:8px solid var(--gold);display:flex;gap:28px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.strip .txt{flex:1 1 420px}
+.strip h1{margin:0;font-size:clamp(30px,4.6vw,48px);line-height:1.05;text-wrap:balance;font-weight:700}
+.strip p{margin:10px 0 0;max-width:62ch;color:#eef8ff}
+.strip .tag{font-weight:600;color:#fff;margin:0 0 8px}
+.logos{display:flex;gap:14px;align-items:center;flex:none}
+.logos img{width:96px;height:96px;object-fit:contain;background:#fff;border-radius:50%;padding:6px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.logos img.aeti{padding:12px}
+main{max-width:1100px;margin:0 auto;padding:clamp(24px,4vw,48px) max(5vw,16px)}
+h2{font-size:24px;line-height:1.15;margin:0 0 4px}
+.hint{margin:0 0 20px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.card{display:flex;flex-direction:column;gap:8px;padding:20px;border:1px solid var(--line);border-top:6px solid var(--gold);border-radius:14px;background:var(--zone);color:inherit;text-decoration:none;transition:transform .15s ease,border-color .15s ease}
+.card:hover{transform:translateY(-3px);border-color:var(--co2)}
+.card .tipo{align-self:flex-start;font-size:13px;font-weight:600;color:var(--co2);border:1px solid var(--line);background:var(--card);border-radius:999px;padding:2px 10px}
+.card h3{margin:0;font-size:22px;line-height:1.15}
+.card p{margin:0;color:var(--mute);font-size:15px;flex:1}
+.card .go{font-weight:600;color:var(--co2);margin-top:4px}
+.card.soon{border-style:dashed;border-top-style:dashed;background:transparent;cursor:default}
+.card.soon:hover{transform:none;border-color:var(--line)}
+:focus-visible{outline:3px solid var(--co2);outline-offset:2px}
+.foot{max-width:1100px;margin:0 auto;padding:8px max(5vw,16px) 40px;color:var(--mute);font-size:14px}
+.credit{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--zone);border:1px solid var(--line);border-left:6px solid var(--gold);border-radius:12px;padding:14px 16px;margin:0 0 14px;color:var(--ink)}
+.credit img{width:56px;height:56px;object-fit:contain;background:#fff;border-radius:50%;padding:3px}
+.credit img.aeti{padding:7px}
+.credit p{margin:0;flex:1 1 240px}
+.foot p{max-width:80ch;margin:6px 0}
+@media(max-width:600px){.logos img{width:72px;height:72px}.strip{gap:18px}.strip .txt{flex-basis:100%}}
+@media(prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}}
+</style>
+</head>
+<body>
+<header class="strip">
+ <div class="txt">
+  <p class="tag">Ingeniería Industrial · UTN FRC</p>
+  <h1>Herramientas para el alumno</h1>
+  <p>Hechas por estudiantes, para estudiantes. Elegí la que necesites: son gratis, no piden registro y no guardan tus datos.</p>
+ </div>
+ <div class="logos">
+  <img src="img/logo-industrial.png" alt="Ingeniería Industrial">
+  <img class="aeti" src="img/logo-aeti.jpg" alt="AETI">
+ </div>
+</header>
+
+<main>
+  <h2>Herramientas</h2>
+  <p class="hint">Vamos sumando más a medida que las necesitemos.</p>
+  <div class="grid" id="grid">
+    <noscript>
+      <a class="card" href="excepcion-30hs/"><h3>Excepción de 30 hs</h3></a>
+      <a class="card" href="simulador-horarios/"><h3>Simulador de horarios</h3></a>
+    </noscript>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="credit">
+    <img src="img/logo-industrial.png" alt="">
+    <p>Una iniciativa de los <strong>Consejeros Departamentales de Ingeniería Industrial</strong> de <strong>AETI</strong>, UTN FRC.</p>
+    <img class="aeti" src="img/logo-aeti.jpg" alt="">
+  </div>
+  <p>Herramientas no oficiales de la facultad, hechas por estudiantes para estudiantes. Confirmá siempre la información con el Departamento de Ingeniería Industrial antes de tomar decisiones de inscripción o cursado.</p>
+</footer>
+
+<script>
+{
+// Para sumar una herramienta: copiá su carpeta junto a esta portada y agregá una línea acá.
+const HERRAMIENTAS = [
+ {tipo:"Calculadora", nombre:"Excepción de 30 hs", desc:"Tildá las materias que te faltan y fijate si podés pedir la excepción. En Industrial el tope es de 34 hs semanales.", url:"excepcion-30hs/"},
+ {tipo:"Simulador", nombre:"Simulador de horarios", desc:"Armá tu semana eligiendo comisiones: te avisa al instante si dos materias se superponen. Guardá tu horario como imagen.", url:"simulador-horarios/"}
+];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+document.getElementById("grid").innerHTML = HERRAMIENTAS.map(h =>
+ `<a class="card" href="${esc(h.url)}"><span class="tipo">${esc(h.tipo)}</span><h3>${esc(h.nombre)}</h3><p>${esc(h.desc)}</p><span class="go">Abrir →</span></a>`
+).join("") +
+ `<div class="card soon"><span class="tipo">Próximamente</span><h3>Más herramientas</h3><p>Estamos preparando nuevas herramientas para que cursar sea más fácil.</p></div>`;
+}
+</script>
+</body>
+</html>

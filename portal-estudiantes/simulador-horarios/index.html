@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador de horarios · Industrial FRC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: practical, calm, like a well-run bedel's office board.
+   IDEA: the cartelera semanal de horarios pinned in the facultad hallway.
+   PICTURE: the week grid itself, blocks stacked by hour, clashes hatched in red.
+   COLOUR and TYPE: white ground, deep ink, one blue for selection, red only for choques; Archivo + Inter.
+   LAYOUT: title + alert on top, picker column left, week board right; stacks below 900px with the board first. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--panel:light-dark(#f4f5f7,#1b1e23);--line:light-dark(#dfe2e7,#2c3038);--ink:light-dark(#14181f,#eef0f3);--mute:light-dark(#5b6472,#9aa3b0);--acc:light-dark(#0f7fc7,#5cc1ff);--accbg:light-dark(#e3f4fe,#132c3d);--gold:#f9b115;--bad:light-dark(#d4232f,#ff5c66);--badbg:light-dark(#fde9ea,#3a1a1d);--ok:light-dark(#1d7a46,#5fd393)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Archivo,Inter,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(28px,4vw,40px)}h2{font-size:17px}
+header{padding:20px max(4vw,16px) 16px;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between;border-top:8px solid var(--gold)}
+.brand{display:flex;gap:14px;align-items:center}
+.brand img{width:76px;height:76px;flex:none}
+.aeti{background:#fff;border-radius:10px;padding:4px 6px;height:62px;width:auto}
+.credit{margin:6px 0 0;font-size:14px;color:var(--ink)}
+.credit b{color:var(--acc)}
+footer{border-top:1px solid var(--line);padding:20px max(4vw,16px) 28px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:15px}
+footer img{height:56px;background:#fff;border-radius:8px;padding:3px 5px}
+#shot{position:fixed;inset:0;background:rgb(0 0 0/.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+#shot.open{display:flex}
+#shot .box{background:var(--bg);border-radius:14px;max-width:560px;width:100%;max-height:92vh;display:flex;flex-direction:column;gap:10px;padding:14px}
+#shot .pv{overflow:auto;border:1px solid var(--line);border-radius:8px;flex:1;min-height:0}
+#shot .pv img{display:block;width:100%;height:auto}
+#shot p{margin:0;font-size:14px;color:var(--mute)}
+@media(max-width:600px){.brand img{width:56px;height:56px}.aeti{height:46px}}
+header p{margin:6px 0 0;color:var(--mute);font-size:14px}
+.stats{display:flex;gap:20px;font-size:14px;color:var(--mute)}.stats b{display:block;font:700 24px Archivo,sans-serif;color:var(--ink)}
+#alert{margin:0 max(4vw,16px) 12px;border-radius:10px;padding:12px 16px;font-size:15px}
+#alert.bad{background:var(--badbg);border:2px solid var(--bad);animation:pulse .5s ease 1}
+#alert.ok{background:var(--panel);border:1px solid var(--line);color:var(--mute)}
+#alert strong{color:var(--bad);font-family:Archivo,sans-serif;font-size:17px;display:flex;gap:8px;align-items:center}
+#alert ul{margin:6px 0 0;padding-left:20px}#alert li{margin:2px 0}
+@keyframes pulse{0%{transform:scale(1)}40%{transform:scale(1.01)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){#alert.bad{animation:none}}
+main{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:16px;padding:0 max(4vw,16px) 32px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}#board{order:-1}}
+aside{background:var(--panel);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px;max-height:calc(100vh - 40px);position:sticky;top:12px}
+@media(max-width:900px){aside{position:static;max-height:none}}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+input,select,button{font:inherit;font-size:16px;color:var(--ink)}
+input,select{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 10px;flex:1 1 120px}
+button{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 14px;cursor:pointer;font-weight:500}
+button:hover{border-color:var(--acc)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+#list{overflow:auto;display:flex;flex-direction:column;gap:10px;padding-right:2px}
+.mat{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.mat h3{margin:0 0 6px;font-size:15px;font-weight:600;line-height:1.3}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:44px;text-align:left;padding:6px 10px;font-size:13px;line-height:1.3;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+.chip b{font-size:14px}.chip span{color:var(--mute);white-space:nowrap}
+.chip.on{background:var(--accbg);border-color:var(--acc)}
+.chip.clash{background:var(--badbg);border-color:var(--bad)}
+.chip.would{border-style:dashed;border-color:var(--bad)}
+.yr{margin:6px 0 -2px;font:700 15px Archivo,sans-serif;color:var(--acc);position:sticky;top:-1px;background:var(--panel);padding:6px 0;z-index:1}
+.empty{color:var(--mute);font-size:14px;padding:8px 0}
+#board{background:var(--bg);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--line)}
+.bar small{color:var(--mute);font-size:13px}
+.scroll{overflow-x:auto}
+.week{display:grid;grid-template-columns:52px repeat(var(--n),minmax(110px,1fr));min-width:calc(52px + var(--n)*110px)}
+.dh{position:sticky;top:0;background:var(--panel);font:600 14px Inter,sans-serif;text-align:center;padding:8px 4px;border-bottom:1px solid var(--line);border-left:1px solid var(--line)}
+.dh.bad{color:var(--bad)}
+.hrs,.col{position:relative;height:var(--h)}
+.hrs div{position:absolute;right:6px;font-size:13px;color:var(--mute);transform:translateY(-50%);white-space:nowrap}
+.col{border-left:1px solid var(--line);background:repeating-linear-gradient(to bottom,transparent 0 calc(var(--pph) - 1px),var(--line) calc(var(--pph) - 1px) var(--pph))}
+.blk{position:absolute;border-radius:6px;padding:4px 6px;font-size:13px;line-height:1.25;overflow:hidden;border-left:4px solid var(--c);background:color-mix(in srgb,var(--c) 16%,var(--bg));cursor:pointer}
+.blk b{display:block;font-weight:600}.blk span{color:var(--mute);white-space:nowrap}
+.blk.clash{border:2px solid var(--bad);border-left-width:4px;background:repeating-linear-gradient(135deg,var(--badbg) 0 8px,color-mix(in srgb,var(--bad) 22%,var(--bg)) 8px 16px)}
+.blk:hover{filter:brightness(.97)}
+#sel{padding:12px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px}
+.tag{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 4px 4px 12px;font-size:13px}
+.tag i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.tag.bad{border-color:var(--bad);color:var(--bad)}
+.tag button{min-height:32px;min-width:32px;padding:0;border-radius:999px;border:0;background:transparent;font-size:16px;line-height:1}
+.note{font-size:13px;color:var(--mute);margin:0}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <img src="logo-industrial.png" alt="Ingeniería Industrial">
+    <div>
+      <h1>Simulador de horarios</h1>
+      <p>Ingeniería Industrial · elegí materia y comisión, y el tablero avisa si se superponen.</p>
+      <p class="credit">Hecho por tus <b>Consejeros Departamentales de Ingeniería Industrial · AETI</b> 💙</p>
+    </div>
+  </div>
+  <div class="stats"><div><b id="sMat">0</b>materias</div><div><b id="sHs">0 h</b>por semana</div><div><b id="sClash">0</b>choques</div></div>
+</header>
+<div id="alert" class="ok" role="status" aria-live="polite"></div>
+<main>
+  <aside aria-label="Elegir materias">
+    <h2>Agregar materias</h2>
+    <input id="q" type="search" placeholder="Buscar materia…" aria-label="Buscar materia">
+    <div class="row">
+      <select id="fAnio" aria-label="Año"><option value="">Todos los años</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+      <select id="fTurno" aria-label="Turno"><option value="">Todos los turnos</option><option value="TM">Mañana</option><option value="TT">Tarde</option><option value="TN">Noche</option></select>
+    </div>
+    <div class="row">
+      <select id="fCom" aria-label="Comisión"><option value="">Todas las comisiones</option></select>
+      <button id="addCom" class="pri" hidden>Agregar comisión entera</button>
+    </div>
+    <div id="list"></div>
+    <p class="note">Comisiones 4D2, 3D3 y 3D1 revisadas con la corrección del curso. Cada materia va en una sola comisión: si elegís otra, reemplaza a la anterior. Si se cursa dos días, se agregan ambos juntos.</p>
+  </aside>
+  <section id="board" aria-label="Horario semanal">
+    <div class="bar">
+      <small>Tocá un bloque para sacarlo. Guardá tu horario como imagen para tenerlo en el celu.</small>
+      <div class="row"><button id="save" class="pri">Guardar imagen</button><button id="copy">Copiar horario</button><button id="undo" disabled>Deshacer</button><button id="clear">Vaciar</button></div>
+    </div>
+    <div class="scroll"><div class="week" id="week"></div></div>
+    <div id="sel"></div>
+  </section>
+</main>
+<footer>
+  <img src="logo-aeti.jpg" alt="AETI">
+  <p class="credit">Una obra de tus <b>Consejeros Departamentales de Ingeniería Industrial</b> · AETI, todo el año junto a vos 💙</p>
+  <a href="../" style="margin-left:auto;color:var(--acc);font-weight:600">← Más herramientas</a>
+</footer>
+<div id="shot" role="dialog" aria-modal="true" aria-labelledby="shotT">
+  <div class="box">
+    <h2 id="shotT">Tu horario listo para guardar</h2>
+    <p id="shotHelp">En el celu: mantené apretada la imagen y elegí "Guardar imagen". En la compu: clic derecho → "Guardar imagen como…".</p>
+    <div class="pv"><img id="shotImg" alt="Imagen de tu horario"></div>
+    <div class="row"><button id="dl" class="pri" hidden>Descargar imagen</button><button id="shotClose">Cerrar</button></div>
+  </div>
+</div>
+<div id="toast"></div>
+<script>
+{
+const RAW=[["Análisis Matemático I","1D1","Lunes","08:00","09:30",90,"TM"],["Análisis Matemático I","1D1","Jueves","10:25","12:50",135,"TM"],["Física I","1D1","Lunes","09:40","14:00",225,"TM"],["Informática I","1D1","Jueves","08:00","10:25",135,"TM"],["Ingeniería y Sociedad","1D1","Viernes","09:40","11:10",90,"TM"],["Pensamiento Sistémico","1D1","Viernes","11:20","14:00",135,"TM"],["Química General","1D1","Martes","10:25","12:50",135,"TM"],["Química General","1D1","Viernes","08:00","09:30",90,"TM"],["Sistemas de Representación","1D1","Miércoles","09:40","12:05",135,"TM"],["Álgebra y Geometría Analítica","1D1","Martes","08:00","10:25",135,"TM"],["Álgebra y Geometría Analítica","1D1","Miércoles","08:00","09:30",90,"TM"],["Análisis Matemático I","1D2","Jueves","18:15","20:40",135,"TN"],["Análisis Matemático I","1D2","Viernes","21:35","23:05",90,"TN"],["Física I","1D2","Martes","17:20","21:25",225,"TN"],["Informática I","1D2","Viernes","18:15","20:40",135,"TN"],["Ingeniería y Sociedad","1D2","Lunes","17:20","19:00",90,"TN"],["Pensamiento Sistémico","1D2","Lunes","20:40","23:05",135,"TN"],["Química General","1D2","Martes","21:35","23:05",90,"TN"],["Química General","1D2","Miércoles","18:15","20:40",135,"TN"],["Sistemas de Representación","1D2","Jueves","20:40","23:05",135,"TN"],["Álgebra y Geometría Analítica","1D2","Lunes","19:00","20:40",90,"TN"],["Álgebra y Geometría Analítica","1D2","Miércoles","20:40","23:05",135,"TN"],["Análisis Matemático I","1D3","Miércoles","08:00","10:25",135,"TM"],["Análisis Matemático I","1D3","Viernes","10:25","12:05",90,"TM"],["Física I","1D3","Jueves","09:40","14:00",225,"TM"],["Informática I","1D3","Lunes","10:25","12:50",135,"TM"],["Ingeniería y Sociedad","1D3","Martes","09:40","11:10",90,"TM"],["Pensamiento Sistémico","1D3","Martes","11:20","14:00",135,"TM"],["Química General","1D3","Martes","08:00","09:30",90,"TM"],["Química General","1D3","Miércoles","10:25","12:50",135,"TM"],["Sistemas de Representación","1D3","Viernes","08:00","10:25",135,"TM"],["Álgebra y Geometría Analítica","1D3","Lunes","08:00","10:25",135,"TM"],["Álgebra y Geometría Analítica","1D3","Jueves","08:00","09:30",90,"TM"],["Análisis Matemático I","1D4","Lunes","09:40","11:10",90,"TM"],["Análisis Matemático I","1D4","Miércoles","08:00","10:25",135,"TM"],["Física I","1D4","Lunes","08:00","09:30",90,"TM"],["Física I","1D4","Martes","08:00","10:25",135,"TM"],["Informática I","1D4","Jueves","10:25","12:50",135,"TM"],["Ingeniería y Sociedad","1D4","Lunes","11:20","12:50",90,"TM"],["Pensamiento Sistémico","1D4","Miércoles","10:25","12:50",135,"TM"],["Química General","1D4","Martes","12:05","14:00",90,"TM"],["Química General","1D4","Jueves","08:00","10:25",135,"TM"],["Sistemas de Representación","1D4","Viernes","10:25","12:50",135,"TM"],["Álgebra y Geometría Analítica","1D4","Martes","10:25","12:05",90,"TM"],["Álgebra y Geometría Analítica","1D4","Viernes","08:00","10:25",135,"TM"],["Análisis Matemático I","1D5","Lunes","14:55","16:25",90,"TT"],["Análisis Matemático I","1D5","Miércoles","13:15","15:40",135,"TT"],["Física I","1D5","Lunes","16:35","18:05",90,"TT"],["Física I","1D5","Viernes","12:05","14:45",135,"TT"],["Informática I","1D5","Miércoles","15:40","18:05",135,"TT"],["Ingeniería y Sociedad","1D5","Lunes","13:15","14:45",90,"TT"],["Pensamiento Sistémico","1D5","Jueves","13:15","15:40",135,"TT"],["Química General","1D5","Martes","15:40","18:05",135,"TT"],["Química General","1D5","Viernes","16:35","18:05",90,"TT"],["Sistemas de Representación","1D5","Jueves","15:40","18:05",135,"TT"],["Álgebra y Geometría Analítica","1D5","Martes","13:15","15:40",135,"TT"],["Álgebra y Geometría Analítica","1D5","Viernes","14:55","16:25",90,"TT"],["Análisis Matemático I","1D6","Martes","09:40","11:10",90,"TM"],["Análisis Matemático I","1D6","Miércoles","10:25","12:50",135,"TM"],["Física I","1D6","Martes","08:00","09:30",90,"TM"],["Física I","1D6","Viernes","10:25","12:50",135,"TM"],["Informática I","1D6","Lunes","08:00","10:25",135,"TM"],["Ingeniería y Sociedad","1D6","Lunes","12:05","14:00",90,"TM"],["Pensamiento Sistémico","1D6","Viernes","08:00","10:25",135,"TM"],["Química General","1D6","Martes","11:20","12:50",90,"TM"],["Química General","1D6","Jueves","08:00","10:25",135,"TM"],["Sistemas de Representación","1D6","Jueves","10:25","12:50",135,"TM"],["Álgebra y Geometría Analítica","1D6","Lunes","10:25","12:05",90,"TM"],["Álgebra y Geometría Analítica","1D6","Miércoles","08:00","10:25",135,"TM"],["Análisis Matemático I","1D7","Martes","14:00","16:25",135,"TT"],["Análisis Matemático I","1D7","Jueves","12:05","14:00",90,"TT"],["Física I","1D7","Martes","16:35","19:00",135,"TT"],["Física I","1D7","Jueves","14:00","15:40",90,"TT"],["Informática I","1D7","Lunes","15:40","18:05",135,"TT"],["Ingeniería y Sociedad","1D7","Viernes","16:35","18:05",90,"TT"],["Pensamiento Sistémico","1D7","Jueves","15:40","18:05",135,"TT"],["Química General","1D7","Miércoles","15:40","18:05",135,"TT"],["Química General","1D7","Viernes","12:05","14:00",90,"TT"],["Sistemas de Representación","1D7","Miércoles","13:15","15:40",135,"TT"],["Álgebra y Geometría Analítica","1D7","Lunes","14:00","15:40",90,"TT"],["Álgebra y Geometría Analítica","1D7","Viernes","14:00","16:25",135,"TT"],["Administración General","2D1","Lunes","18:15","21:25",180,"TN"],["Análisis Matemático II","2D1","Miércoles","18:15","19:45",90,"TN"],["Análisis Matemático II","2D1","Jueves","18:15","20:40",135,"TN"],["Ciencia de los Materiales","2D1","Martes","17:20","20:40",180,"TN"],["Economía General","2D1","Viernes","18:15","21:25",180,"TN"],["Física II","2D1","Lunes","21:35","23:05",90,"TN"],["Física II","2D1","Miércoles","19:55","22:20",135,"TN"],["Informática II","2D1","Jueves","20:40","23:05",135,"TN"],["Inglés I","2D1","Lunes","16:35","18:05",90,"TN"],["Probabilidad y Estadística","2D1","Martes","20:40","23:05",135,"TN"],["Administración General","2D2","Viernes","09:40","12:50",180,"TM"],["Análisis Matemático II","2D2","Jueves","08:00","10:25",135,"TM"],["Análisis Matemático II","2D2","Viernes","08:00","09:30",90,"TM"],["Ciencia de los Materiales","2D2","Martes","10:25","14:00",180,"TM"],["Economía General","2D2","Miércoles","08:00","11:10",180,"TM"],["Física II","2D2","Lunes","08:00","12:05",225,"TM"],["Informática II","2D2","Martes","08:00","10:25",135,"TM"],["Inglés I","2D2","Lunes","12:05","14:00",90,"TM"],["Probabilidad y Estadística","2D2","Jueves","10:25","12:50",135,"TM"],["Administración General","2D3","Lunes","14:55","18:05",180,"TT"],["Análisis Matemático II","2D3","Lunes","12:05","14:00",90,"TT"],["Análisis Matemático II","2D3","Jueves","12:05","14:45",135,"TT"],["Ciencia de los Materiales","2D3","Jueves","14:55","18:05",180,"TT"],["Economía General","2D3","Viernes","15:40","18:05",135,"TT"],["Física II","2D3","Martes","12:05","15:40",180,"TT"],["Informática II","2D3","Martes","15:40","18:05",135,"TT"],["Inglés I","2D3","Miércoles","15:40","17:20",90,"TT"],["Probabilidad y Estadística","2D3","Miércoles","13:15","15:40",135,"TT"],["Administración General","2D4","Martes","10:25","14:00",180,"TM"],["Análisis Matemático II","2D4","Jueves","08:00","10:25",135,"TM"],["Análisis Matemático II","2D4","Viernes","08:00","09:30",90,"TM"],["Ciencia de los Materiales","2D4","Miércoles","10:25","14:00",180,"TM"],["Economía General","2D4","Martes","08:00","10:25",135,"TM"],["Física II","2D4","Lunes","08:00","12:05",225,"TM"],["Informática II","2D4","Miércoles","08:00","10:25",135,"TM"],["Inglés I","2D4","Lunes","12:05","14:00",90,"TM"],["Probabilidad y Estadística","2D4","Viernes","09:40","12:05",135,"TM"],["Análisis Numérico y Cálculo Avanzado","3D1","Jueves","19:55","21:25",90,"TN"],["Comercialización","3D1","Jueves","17:20","19:45",135,"TN"],["Costos y Presupuestos","3D1","Viernes","17:20","19:45",135,"TN"],["Economía de la Empresa","3D1","Lunes","15:40","18:05",135,"TN"],["Electrotecnia y Máquinas Eléctricas","3D1","Martes","20:40","23:05",135,"TN"],["Electrotecnia y Máquinas Eléctricas","3D1","Viernes","19:55","21:25",90,"TN"],["Estudio del Trabajo","3D1","Lunes","18:15","21:25",180,"TN"],["Estática y Resistencia de Materiales","3D1","Miércoles","19:55","23:05",180,"TN"],["Mecánica de los Fluídos","3D1","Martes","18:15","20:40",135,"TN"],["Termodinámica y Máquinas Térmicas","3D1","Miércoles","18:15","19:45",90,"TN"],["Termodinámica y Máquinas Térmicas","3D1","Viernes","21:35","23:05",90,"TN"],["Análisis Numérico y Cálculo Avanzado","3D2","Jueves","08:00","09:30",90,"TM"],["Comercialización","3D2","Martes","10:25","12:50",135,"TM"],["Costos y Presupuestos","3D2","Miércoles","08:00","10:25",135,"TM"],["Economía de la Empresa","3D2","Miércoles","10:25","12:50",135,"TM"],["Electrotecnia y Máquinas Eléctricas","3D2","Martes","08:00","10:25",135,"TM"],["Electrotecnia y Máquinas Eléctricas","3D2","Viernes","11:20","12:50",90,"TM"],["Estudio del Trabajo","3D2","Jueves","09:40","12:50",180,"TM"],["Estática y Resistencia de Materiales","3D2","Viernes","08:00","11:10",180,"TM"],["Mecánica de los Fluídos","3D2","Lunes","11:20","14:00",135,"TM"],["Termodinámica y Máquinas Térmicas","3D2","Lunes","08:00","11:10",180,"TM"],["Análisis Numérico y Cálculo Avanzado","3D3","Jueves","14:00","15:40",90,"TT"],["Comercialización","3D3","Martes","15:40","18:05",135,"TT"],["Costos y Presupuestos","3D3","Lunes","15:40","18:05",135,"TT"],["Economía de la Empresa","3D3","Viernes","15:40","18:05",135,"TT"],["Electrotecnia y Máquinas Eléctricas","3D3","Miércoles","16:35","18:05",90,"TT"],["Electrotecnia y Máquinas Eléctricas","3D3","Jueves","15:40","18:05",135,"TT"],["Estudio del Trabajo","3D3","Lunes","12:05","15:40",180,"TT"],["Estática y Resistencia de Materiales","3D3","Miércoles","13:15","16:25",180,"TT"],["Mecánica de los Fluídos","3D3","Martes","13:15","15:40",135,"TT"],["Termodinámica y Máquinas Térmicas","3D3","Viernes","12:30","15:40",180,"TT"],["Diseño de Producto","4D1","Martes","17:20","19:00",90,"TN"],["Evaluación de Proyectos","4D1","Lunes","17:20","19:45",135,"TN"],["Evaluación de Proyectos","4D1","Miércoles","21:35","23:05",90,"TN"],["Inglés II","4D1","Martes","13:15","14:45",90,"TN"],["Instalaciones Industriales","4D1","Jueves","17:20","19:45",135,"TN"],["Investigación Operativa","4D1","Lunes","21:35","23:05",90,"TN"],["Investigación Operativa","4D1","Martes","20:40","22:20",90,"TN"],["Legislación","4D1","Miércoles","17:20","19:00",90,"TN"],["Mecánica y Mecanismos","4D1","Jueves","19:55","22:20",135,"TN"],["Planificación y Control de la Producción","4D1","Lunes","19:55","21:25",90,"TN"],["Planificación y Control de la Producción","4D1","Martes","19:00","20:40",90,"TN"],["Procesos Industriales","4D1","Viernes","17:20","21:25",225,"TN"],["Seguridad, Higiene e Ingeniería Ambiental","4D1","Miércoles","19:00","21:25",135,"TN"],["Diseño de Producto","4D2","Martes","16:35","18:05",90,"TT"],["Evaluación de Proyectos","4D2","Miércoles","14:55","19:00",235,"TT"],["Instalaciones Industriales","4D2","Lunes","15:40","18:05",135,"TT"],["Investigación Operativa","4D2","Martes","13:15","16:25",180,"TT"],["Legislación","4D2","Lunes","21:35","23:05",90,"TT"],["Mecánica y Mecanismos","4D2","Lunes","13:15","15:40",135,"TT"],["Planificación y Control de la Producción","4D2","Jueves","15:40","19:00",180,"TT"],["Procesos Industriales","4D2","Viernes","14:00","18:05",235,"TT"],["Seguridad, Higiene e Ingeniería Ambiental","4D2","Miércoles","12:30","14:55",135,"TT"],["Diseño de Producto","4D3","Lunes","08:00","09:30",90,"TM"],["Evaluación de Proyectos","4D3","Viernes","08:45","12:50",225,"TM"],["Inglés II","4D3","Martes","13:15","14:45",90,"TM"],["Instalaciones Industriales","4D3","Miércoles","08:00","10:25",135,"TM"],["Investigación Operativa","4D3","Lunes","11:20","12:50",90,"TM"],["Investigación Operativa","4D3","Miércoles","12:05","14:00",90,"TM"],["Legislación","4D3","Jueves","12:05","13:45",90,"TM"],["Mecánica y Mecanismos","4D3","Martes","10:25","12:50",135,"TM"],["Planificación y Control de la Producción","4D3","Lunes","09:40","11:10",90,"TM"],["Planificación y Control de la Producción","4D3","Miércoles","10:25","12:05",90,"TM"],["Procesos Industriales","4D3","Jueves","08:00","12:05",225,"TM"],["Seguridad, Higiene e Ingeniería Ambiental","4D3","Martes","08:00","10:25",135,"TM"],["Comercio Exterior","5D1","Martes","18:15","20:40",135,"TN"],["Control de Gestión","5D1","Jueves","20:40","23:05",135,"TN"],["Gestión Emprendedora (Elec.)","5D1","Miércoles","20:40","23:05",135,"TN"],["Gestión Emprendedora (Elec.)","5D1","Sábado","15:30","16:15",45,"TN"],["Ingeniería en Calidad","5D1","Martes","20:40","23:05",135,"TN"],["Logística (Elec.)","5D1","Lunes","20:40","23:05",135,"TN"],["Manejo de Materiales y Distribución de Plantas","5D1","Miércoles","17:30","19:55",135,"TN"],["Mantenimiento","5D1","Lunes","18:15","20:40",135,"TN"],["Proyecto Final","5D1","Sábado","08:00","12:50",270,"TN"],["Relaciones Industriales","5D1","Jueves","18:15","20:40",135,"TN"],["Comercio Exterior","5D2","Viernes","15:40","18:05",135,"TT"],["Control de Gestión","5D2","Jueves","15:40","18:05",135,"TT"],["Ingeniería en Calidad","5D2","Lunes","13:15","15:40",135,"TT"],["Manejo de Materiales y Distribución de Plantas","5D2","Miércoles","14:55","17:20",135,"TT"],["Mantenimiento","5D2","Martes","15:40","18:05",135,"TT"],["Relaciones Industriales","5D2","Lunes","15:40","18:05",135,"TT"],["Sustentabilidad y Nuevas Economías (Elec.)","5D2","Viernes","12:50","15:40",170,"TT"],["Sustentabilidad y Nuevas Economías (Elec.)","5D2","Sábado","12:50","13:35",45,"TT"],["Comercio Exterior","5D3","Viernes","10:25","12:50",135,"TM"],["Control de Gestión","5D3","Miércoles","08:00","10:25",135,"TM"],["Ingeniería en Calidad","5D3","Viernes","08:00","10:25",135,"TM"],["Logística (Elec.)","5D3","Lunes","10:25","12:50",135,"TM"],["Manejo de Materiales y Distribución de Plantas","5D3","Miércoles","10:25","12:50",135,"TM"],["Mantenimiento","5D3","Jueves","08:00","10:25",135,"TM"],["Relaciones Industriales","5D3","Lunes","08:00","10:25",135,"TM"]];
+const DAYS=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const TURNO={TM:'Mañana',TT:'Tarde',TN:'Noche'};
+const PAL=['#1f5fd6','#0f8a6a','#b4570b','#7a3fc4','#c2367a','#2b8ab8','#6b7d12','#a33f2c','#3f5a9e','#8a6d00','#16806f','#9b3fa8'];
+const toMin=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
+const fmt=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const S=RAW.map(([mat,com,dia,a,b,dur,tur])=>({mat,com,dia,s:toMin(a),e:toMin(b),dur,tur}));
+const key=(m,c)=>m+'|'+c;
+const groups=new Map();
+for(const x of S){const k=key(x.mat,x.com);if(!groups.has(k))groups.set(k,{k,mat:x.mat,com:x.com,tur:x.tur,anio:x.com[0],slots:[]});groups.get(k).slots.push(x)}
+for(const g of groups.values())g.slots.sort((a,b)=>DAYS.indexOf(a.dia)-DAYS.indexOf(b.dia)||a.s-b.s);
+const coms=[...new Set(S.map(x=>x.com))].sort();
+const $=id=>document.getElementById(id);
+$('fCom').innerHTML+=coms.map(c=>`<option>${esc(c)}</option>`).join('');
+let sel=[],hist=[];
+const def=[...groups.values()].filter(g=>g.com==='4D2').map(g=>g.k);sel=def;
+try{const r=localStorage.getItem('simhor-sel');if(r!==null){const seen=new Set();sel=JSON.parse(r).filter(k=>groups.has(k)&&!seen.has(groups.get(k).mat)&&seen.add(groups.get(k).mat))}}catch(e){}
+const save=()=>{try{localStorage.setItem('simhor-sel',JSON.stringify(sel))}catch(e){}};
+const color=k=>PAL[sel.indexOf(k)%PAL.length];
+const overl=(a,b)=>a.dia===b.dia&&a.s<b.e&&a.e>b.s;
+function clashes(){
+  const out=[],bad=new Set();
+  const all=sel.flatMap(k=>groups.get(k).slots.map(s=>({...s,k})));
+  for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){const a=all[i],b=all[j];if(a.k!==b.k&&overl(a,b)){out.push([a,b]);bad.add(a.k);bad.add(b.k)}}
+  const seen={},dup=[];
+  for(const k of sel){const m=groups.get(k).mat;if(seen[m])dup.push([seen[m],k]);else seen[m]=k}
+  return{out,bad,dup};
+}
+function wouldClash(g){return !sel.includes(g.k)&&sel.some(k=>groups.get(k).slots.some(a=>g.slots.some(b=>overl(a,b))))}
+function change(fn){hist.push(sel.slice());if(hist.length>50)hist.shift();fn();save();render()}
+const sameMat=(a,b)=>groups.get(a).mat===groups.get(b).mat;
+function addKey(k){const i=sel.findIndex(x=>sameMat(x,k));if(i>=0){const old=sel[i];sel[i]=k;return old}sel.push(k);return null}
+function toggle(k){let old=null;change(()=>{if(sel.includes(k))sel=sel.filter(x=>x!==k);else old=addKey(k)});if(old&&old!==k)toast(`${groups.get(k).mat}: cambiaste ${groups.get(old).com} por ${groups.get(k).com}`)}
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),1800)}
+function renderList(){
+  const q=norm($('q').value.trim()),fa=$('fAnio').value,ft=$('fTurno').value,fc=$('fCom').value;
+  $('addCom').hidden=!fc;
+  const C=clashes();
+  const byMat=new Map();
+  for(const g of groups.values()){
+    if(fa&&g.anio!==fa)continue;if(ft&&g.tur!==ft)continue;if(fc&&g.com!==fc)continue;if(q&&!norm(g.mat).includes(q))continue;
+    if(!byMat.has(g.mat))byMat.set(g.mat,[]);byMat.get(g.mat).push(g);
+  }
+  const anioOf=m=>Math.min(...byMat.get(m).map(g=>+g.anio));
+  const mats=[...byMat.keys()].sort((a,b)=>anioOf(a)-anioOf(b)||a.localeCompare(b,'es'));
+  let lastA=0;
+  $('list').innerHTML=mats.length?mats.map(m=>{const an=anioOf(m),hd=an!==lastA?`<h4 class="yr">${an}.º año</h4>`:'';lastA=an;return hd+`<div class="mat"><h3>${esc(m)}</h3><div class="chips">${byMat.get(m).map(g=>{
+    const on=sel.includes(g.k),cl=on&&C.bad.has(g.k),w=wouldClash(g);
+    const t=g.slots.map(s=>`${s.dia.slice(0,3)} ${fmt(s.s)}–${fmt(s.e)}`).join(' · ');
+    return `<button class="chip${on?' on':''}${cl?' clash':''}${w?' would':''}" data-k="${esc(g.k)}" aria-pressed="${on}" title="${w?'Choca con tu horario actual':''}"><b>${esc(g.com)} · ${TURNO[g.tur]||esc(g.tur)}</b><span>${esc(t)}</span></button>`}).join('')}</div></div>`}).join(''):'<div class="empty">No hay materias con esos filtros.</div>';
+}
+function renderBoard(){
+  const C=clashes();
+  const slots=sel.flatMap(k=>groups.get(k).slots.map(s=>({...s,k})));
+  const days=DAYS.filter(d=>d!=='Sábado'||slots.some(s=>s.dia==='Sábado'));
+  let lo=8*60,hi=23*60+30;
+  if(slots.length){lo=Math.min(...slots.map(s=>Math.floor(s.s/60)*60));hi=Math.max(...slots.map(s=>Math.ceil(s.e/60)*60));if(hi-lo<360)hi=Math.min(lo+360,24*60)}
+  const PPM=1.15,H=(hi-lo)*PPM,w=$('week');
+  w.style.setProperty('--n',days.length);w.style.setProperty('--h',H+'px');w.style.setProperty('--pph',(60*PPM)+'px');
+  const badDays=new Set(C.out.map(p=>p[0].dia));
+  let html='<div class="dh" style="border-left:0"></div>'+days.map(d=>`<div class="dh${badDays.has(d)?' bad':''}">${d}</div>`).join('');
+  let hrs='';for(let m=lo+60;m<hi;m+=60)hrs+=`<div style="top:${(m-lo)*PPM}px">${fmt(m)}</div>`;
+  html+=`<div class="hrs">${hrs}</div>`;
+  for(const d of days){
+    const ds=slots.filter(s=>s.dia===d).sort((a,b)=>a.s-b.s||b.e-a.e);
+    // lanes for overlapping blocks
+    const clusters=[];let cur=null;
+    for(const s of ds){if(!cur||s.s>=cur.end){cur={items:[],end:s.e};clusters.push(cur)}cur.items.push(s);cur.end=Math.max(cur.end,s.e)}
+    let blocks='';
+    for(const c of clusters){
+      const lanes=[];
+      for(const s of c.items){let i=lanes.findIndex(e=>e<=s.s);if(i<0){i=lanes.length;lanes.push(0)}lanes[i]=s.e;s.lane=i}
+      const n=lanes.length;
+      for(const s of c.items){
+        const isBad=ds.some(o=>o!==s&&o.k!==s.k&&overl(o,s));
+        const g=groups.get(s.k);
+        blocks+=`<div class="blk${isBad?' clash':''}" data-k="${esc(s.k)}" role="button" tabindex="0" aria-label="${esc(g.mat)} ${esc(g.com)}, ${d} ${fmt(s.s)} a ${fmt(s.e)}${isBad?', superpuesta':''}. Quitar" style="--c:${color(s.k)};top:${(s.s-lo)*PPM}px;height:${(s.e-s.s)*PPM-2}px;left:calc(${s.lane*100/n}% + 3px);width:calc(${100/n}% - 6px)"><b>${esc(g.mat)}</b><span>${esc(g.com)} · ${fmt(s.s)}–${fmt(s.e)}</span></div>`;
+      }
+    }
+    html+=`<div class="col">${blocks}</div>`;
+  }
+  w.innerHTML=html;
+  $('sel').innerHTML=sel.length?sel.map(k=>{const g=groups.get(k);return `<span class="tag${C.bad.has(k)?' bad':''}" style="--c:${color(k)}"><i></i>${esc(g.mat)} · ${esc(g.com)}<button data-rm="${esc(k)}" aria-label="Quitar ${esc(g.mat)}">×</button></span>`}).join(''):'<p class="note">Todavía no elegiste materias. Usá la lista para armar tu semana.</p>';
+  // stats + alert
+  const mins=slots.reduce((t,s)=>t+(s.e-s.s),0);
+  $('sMat').textContent=new Set(sel.map(k=>groups.get(k).mat)).size;
+  $('sHs').textContent=(Math.round(mins/6)/10).toString().replace('.',',')+' h';
+  $('sClash').textContent=C.out.length;
+  $('sClash').style.color=C.out.length?'var(--bad)':'';
+  const al=$('alert');
+  if(C.out.length||C.dup.length){
+    al.className='';void al.offsetWidth;al.className='bad';
+    const items=C.out.map(([a,b])=>{const ga=groups.get(a.k),gb=groups.get(b.k);return `<li><b>${a.dia} ${fmt(Math.max(a.s,b.s))}–${fmt(Math.min(a.e,b.e))}</b>: ${esc(ga.mat)} (${esc(ga.com)}) choca con ${esc(gb.mat)} (${esc(gb.com)})</li>`});
+    for(const[a,b]of C.dup){const g=groups.get(a);items.push(`<li>${esc(g.mat)} está elegida dos veces (${esc(g.com)} y ${esc(groups.get(b).com)})</li>`)}
+    al.innerHTML=`<strong><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 1 21h22L12 2z" fill="currentColor"/><path d="M12 9v5M12 17v.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>¡Superposición de horario!</strong><ul>${items.join('')}</ul>`;
+  }else{
+    al.className='ok';
+    al.textContent=sel.length?'Sin superposiciones: tu horario está OK.':'Elegí materias de la lista; si dos se pisan, te avisa acá.';
+  }
+  $('undo').disabled=!hist.length;
+}
+function render(){renderList();renderBoard()}
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)toggle(b.dataset.k)});
+$('week').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)toggle(b.dataset.k)});
+$('week').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const b=e.target.closest('[data-k]');if(b){e.preventDefault();toggle(b.dataset.k)}}});
+$('sel').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b)toggle(b.dataset.rm)});
+for(const id of ['q','fAnio','fTurno','fCom'])$(id).addEventListener('input',renderList);
+$('addCom').addEventListener('click',()=>{const c=$('fCom').value;const ks=[...groups.values()].filter(g=>g.com===c).map(g=>g.k);change(()=>{for(const k of ks)if(!sel.includes(k))addKey(k)});toast('Comisión '+c+' agregada')});
+$('clear').addEventListener('click',()=>{if(sel.length){change(()=>{sel=[]});toast('Horario vaciado · podés deshacer')}});
+$('undo').addEventListener('click',()=>{if(hist.length){sel=hist.pop();save();render()}});
+$('copy').addEventListener('click',async()=>{
+  const lines=DAYS.map(d=>{const ds=sel.flatMap(k=>groups.get(k).slots.filter(s=>s.dia===d).map(s=>({...s,g:groups.get(k)}))).sort((a,b)=>a.s-b.s);return ds.length?d+'\n'+ds.map(s=>`  ${fmt(s.s)}–${fmt(s.e)}  ${s.g.mat} (${s.g.com})`).join('\n'):''}).filter(Boolean);
+  try{await navigator.clipboard.writeText(lines.join('\n\n')||'Horario vacío');toast('Horario copiado')}catch(e){toast('No se pudo copiar')}
+});
+// ---------- export to image ----------
+const imgs={};
+const loadImg=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
+async function drawPNG(){
+  imgs.ind=imgs.ind||await loadImg('logo-industrial.png');
+  imgs.aeti=imgs.aeti||await loadImg('logo-aeti.jpg');
+  const C=clashes();
+  const slots=sel.flatMap(k=>groups.get(k).slots.map(s=>({...s,k})));
+  const days=DAYS.filter(d=>d!=='Sábado'||slots.some(s=>s.dia==='Sábado'));
+  let lo=8*60,hi=23*60;
+  if(slots.length){lo=Math.min(...slots.map(s=>Math.floor(s.s/60)*60));hi=Math.max(...slots.map(s=>Math.ceil(s.e/60)*60))}
+  const W=1200,PAD=40,TOP=210,HW=70,PPM=1.6,gridH=(hi-lo)*PPM,colW=(W-PAD*2-HW)/days.length;
+  const legendRows=Math.ceil(sel.length/2);
+  const H=TOP+40+gridH+40+legendRows*34+150;
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  const x=cv.getContext('2d');
+  const F=(w,s)=>`${w} ${s}px Inter, Arial, sans-serif`;
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);
+  x.fillStyle='#f9b115';x.fillRect(0,0,W,12);
+  if(imgs.ind)x.drawImage(imgs.ind,PAD,36,130,130);
+  if(imgs.aeti)x.drawImage(imgs.aeti,W-PAD-180,40,180,144);
+  x.fillStyle='#14181f';x.font=F(700,46);x.fillText('Mi horario',PAD+150,92);
+  x.font=F(500,22);x.fillStyle='#5b6472';x.fillText('Ingeniería Industrial',PAD+150,128);
+  const mins=slots.reduce((t,s)=>t+(s.e-s.s),0);
+  x.fillText(`${new Set(sel.map(k=>groups.get(k).mat)).size} materias · ${(Math.round(mins/6)/10).toString().replace('.',',')} h por semana`+(C.out.length?` · ${C.out.length} choque(s)`:''),PAD+150,160);
+  const gx=PAD+HW,gy=TOP+40;
+  x.font=F(600,20);x.textAlign='center';
+  days.forEach((d,i)=>{x.fillStyle='#f4f5f7';x.fillRect(gx+i*colW,TOP,colW,40);x.fillStyle='#14181f';x.fillText(d,gx+i*colW+colW/2,TOP+27)});
+  x.textAlign='right';x.font=F(400,16);
+  for(let m=lo;m<=hi;m+=60){const y=gy+(m-lo)*PPM;x.strokeStyle='#e3e6ea';x.lineWidth=1;x.beginPath();x.moveTo(gx,y);x.lineTo(gx+colW*days.length,y);x.stroke();x.fillStyle='#5b6472';x.fillText(fmt(m),gx-10,y+5)}
+  for(let i=0;i<=days.length;i++){x.beginPath();x.moveTo(gx+i*colW,TOP);x.lineTo(gx+i*colW,gy+gridH);x.stroke()}
+  x.textAlign='left';
+  const wrap=(txt,maxW,maxL)=>{const w=txt.split(' '),L=[];let c='';for(const p of w){const t=c?c+' '+p:p;if(x.measureText(t).width>maxW&&c){L.push(c);c=p}else c=t}L.push(c);if(L.length>maxL){L.length=maxL;L[maxL-1]+='…'}return L};
+  days.forEach((d,i)=>{
+    const ds=slots.filter(s=>s.dia===d).sort((a,b)=>a.s-b.s||b.e-a.e);
+    const lanes=[];let end=-1,group=[];const flush=()=>{const n=Math.max(1,...group.map(s=>s.lane+1));group.forEach(s=>s.n=n);group=[]};
+    for(const s of ds){if(s.s>=end){flush();lanes.length=0;end=-1}let l=lanes.findIndex(e=>e<=s.s);if(l<0){l=lanes.length;lanes.push(0)}lanes[l]=s.e;s.lane=l;end=Math.max(end,s.e);group.push(s)}flush();
+    for(const s of ds){
+      const bw=(colW-8)/s.n,bx=gx+i*colW+4+s.lane*bw,by=gy+(s.s-lo)*PPM+1,bh=(s.e-s.s)*PPM-3;
+      const bad=ds.some(o=>o!==s&&o.k!==s.k&&overl(o,s)),col=color(s.k);
+      x.save();x.beginPath();x.roundRect(bx,by,bw-3,bh,8);x.fillStyle=bad?'#fde9ea':col+'2a';x.fill();
+      if(bad){x.strokeStyle='#d4232f';x.lineWidth=3;x.stroke()}
+      x.clip();x.fillStyle=bad?'#d4232f':col;x.fillRect(bx,by,6,bh);
+      const g=groups.get(s.k);x.fillStyle='#14181f';x.font=F(600,s.n>1?14:17);
+      const lh=s.n>1?17:21,lines=wrap(g.mat,bw-20,Math.max(1,Math.floor((bh-30)/lh)));
+      lines.forEach((ln,j)=>x.fillText(ln,bx+12,by+22+j*lh));
+      x.font=F(400,s.n>1?13:15);x.fillStyle='#4a5260';x.fillText(`${g.com} · ${fmt(s.s)}–${fmt(s.e)}`,bx+12,by+22+lines.length*lh+2);
+      x.restore();
+    }
+  });
+  let ly=gy+gridH+40;x.font=F(500,17);
+  sel.forEach((k,i)=>{const g=groups.get(k),cx=PAD+(i%2)*((W-PAD*2)/2),cy=ly+Math.floor(i/2)*34;x.fillStyle=color(k);x.beginPath();x.arc(cx+8,cy-6,7,0,7);x.fill();x.fillStyle=C.bad.has(k)?'#d4232f':'#14181f';x.fillText(`${g.mat} · ${g.com}`,cx+24,cy)});
+  const fy=H-110;x.fillStyle='#f9b115';x.fillRect(0,fy,W,6);
+  x.fillStyle='#14181f';x.font=F(600,20);x.textAlign='center';
+  x.fillText('Una obra de tus Consejeros Departamentales de Ingeniería Industrial',W/2,fy+45);
+  x.font=F(500,19);x.fillStyle='#0f7fc7';x.fillText('AETI · todo el año junto a vos 💙',W/2,fy+78);
+  return cv;
+}
+let downloads=null,lastBlob=null;
+try{window.claude?.use?.('downloads').then(d=>{downloads=d;$('dl').hidden=!d}).catch(()=>{})}catch(e){}
+$('save').addEventListener('click',async()=>{
+  if(!sel.length){toast('Elegí al menos una materia');return}
+  try{await document.fonts?.ready}catch(e){}
+  const cv=await drawPNG();
+  $('shotImg').src=cv.toDataURL('image/png');
+  cv.toBlob(b=>{lastBlob=b},'image/png');
+  $('dl').hidden=false;
+  $('shot').classList.add('open');$('shotClose').focus();
+});
+$('dl').addEventListener('click',async()=>{
+  if(!lastBlob)return;
+  if(!downloads){const a=document.createElement('a');a.href=URL.createObjectURL(lastBlob);a.download='mi-horario-industrial.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Imagen guardada');return}
+  try{await downloads.save({filename:'mi-horario-industrial.png',data:lastBlob});toast('Imagen guardada')}
+  catch(e){if(e&&e.code==='declined')return;if(e&&(e.code==='unavailable'||e.code==='host_unavailable'))$('dl').hidden=true;toast('No se pudo descargar: mantené apretada la imagen')}
+});
+const closeShot=()=>{$('shot').classList.remove('open');$('save').focus()};
+$('shotClose').addEventListener('click',closeShot);
+$('shot').addEventListener('click',e=>{if(e.target.id==='shot')closeShot()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('shot').classList.contains('open'))closeShot()});
+render();
+}
+</script>
+</body>
+</html>

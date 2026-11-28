@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Excepción de 30 hs · Industrial FRC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: claro y cercano, herramienta de consejeros para estudiantes
+   IDEA: la ficha de la agrupación — engranaje dorado, celeste y negro
+   PICTURE: medidor grande de horas adeudadas contra el tope de 34 hs
+   COLOUR and TYPE: celeste #3aaef0 y azul #0b6fb0, dorado #f7b014, negro; Space Grotesk + Inter
+   LAYOUT: título en franja, resultado fijo a la derecha, listas a la izquierda; se apila en móvil */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#08111a);--ink:light-dark(#0b0d14,#e8ebf5);--mute:light-dark(#4a5563,#9fb0c2);
+--zone:light-dark(#eaf6fe,#0f1d2b);--line:light-dark(#cfe3f2,#23384d);--co:#0b6fb0;--co2:light-dark(#0b6fb0,#5cc3ff);--gold:#f7b014;
+--ok:light-dark(#0a7a3d,#4ad48a);--no:light-dark(#c02626,#ff7373);--card:light-dark(#ffffff,#0c1824)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Space Grotesk",Inter,sans-serif}
+.strip{background:linear-gradient(120deg,#0b6fb0,#1d8fd6 60%,#3aaef0);color:#fff;padding:clamp(22px,3.5vw,40px) max(5vw,16px);border-bottom:8px solid var(--gold);display:flex;gap:28px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.strip .txt{flex:1 1 420px}
+.logos{display:flex;gap:14px;align-items:center;flex:none}
+.logos img{width:96px;height:96px;object-fit:contain;background:#fff;border-radius:50%;padding:6px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.logos img.aeti{padding:12px}
+.credit{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--zone);border:1px solid var(--line);border-left:6px solid var(--gold);border-radius:12px;padding:14px 16px;margin:0 0 14px;color:var(--ink)}
+.credit img{width:56px;height:56px;object-fit:contain;background:#fff;border-radius:50%;padding:3px}
+.credit p{margin:0;flex:1 1 240px;max-width:none}
+.strip h1{margin:0;font-size:clamp(30px,4.6vw,48px);line-height:1.05;text-wrap:balance;font-weight:700}
+.strip p{margin:10px 0 0;max-width:68ch;color:#eef8ff}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(20px,3vw,40px) max(5vw,16px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:32px;align-items:start}
+.panel{position:sticky;top:16px;background:var(--zone);border-top:6px solid var(--gold)!important;border:1px solid var(--line);border-radius:14px;padding:22px}
+.lab{font-size:14px;color:var(--mute);margin:0}
+.big{font-size:clamp(64px,9vw,96px);line-height:1;font-weight:700;margin:4px 0 0;font-variant-numeric:tabular-nums}
+.big small{font-size:22px;color:var(--mute);font-weight:500}
+.meter{position:relative;height:18px;border-radius:9px;background:var(--card);border:1px solid var(--line);margin:18px 0 6px;overflow:hidden}
+.meter i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#3aaef0,var(--gold));transition:width .35s ease}
+.meter.over i{background:var(--no)}
+.meter b{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink)}
+.scale{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.verdict{margin:18px 0 0;padding:14px 16px;border-radius:10px;font-weight:600;font-size:17px;border:2px solid}
+.verdict.ok{color:var(--ok);border-color:var(--ok)}.verdict.no{color:var(--no);border-color:var(--no)}
+.verdict span{display:block;font-weight:400;font-size:14px;color:var(--ink);margin-top:2px}
+.eq{margin:8px 0 0;font-size:15px;color:var(--mute)}
+.strip .tag{margin:6px 0 0;font-weight:600;color:#fff}
+.steps{margin:12px 0 0;padding-left:1.3em;color:#eef8ff;max-width:68ch}.steps li{margin:2px 0}.strip strong{color:#fff}
+.rows{margin:18px 0 0;border-top:1px solid var(--line)}
+.rows div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.rows .num{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.warn{margin:14px 0 0;font-size:14px;color:var(--no)}
+.btn{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--co2)}
+:focus-visible{outline:3px solid var(--co2);outline-offset:2px}
+section+section{margin-top:36px}
+h2{font-size:24px;line-height:1.15;margin:0 0 4px}
+.hint{margin:0 0 14px;color:var(--mute);font-size:15px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+input[type=search],input[type=text],input[type=number]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+input[type=search]{flex:1 1 220px}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px}
+.it{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer;background:var(--card)}
+.it:hover{border-color:var(--co2)}
+.it input{width:20px;height:20px;accent-color:#0b6fb0;flex:none;margin:0}
+.it .n{color:var(--mute);font-size:13px;width:2.2em;flex:none;font-variant-numeric:tabular-nums}
+.it .t{flex:1;font-size:15px;line-height:1.3}
+.it .h{font-family:"Space Grotesk",sans-serif;font-weight:600;font-size:14px;white-space:nowrap;color:var(--co2)}
+.it.on{background:var(--zone);border-color:var(--co2);box-shadow:inset 4px 0 0 var(--gold)}
+.it.pf{border-style:dashed}
+.add{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.add input[type=text]{flex:1 1 200px}.add input[type=number]{width:96px}
+.empty{color:var(--mute);font-size:15px;padding:8px 0}
+.foot{max-width:1240px;margin:0 auto;padding:8px max(5vw,16px) 40px;color:var(--mute);font-size:14px}
+.foot p{max-width:80ch;margin:6px 0}
+@media(max-width:600px){.logos img{width:72px;height:72px}.strip{gap:18px}.strip .txt{flex-basis:100%}}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.panel{position:static;order:-1}}
+@media(prefers-reduced-motion:reduce){.meter i{transition:none}}
+</style>
+</head>
+<body>
+<header class="strip">
+ <div class="txt">
+  <h1>Calculadora de la excepción de 30 hs</h1>
+  <p class="tag">Ingeniería Industrial · UTN FRC · Hecha por los Consejeros Departamentales de AETI</p>
+  <p>La excepción se llama "de 30 hs" para todas las carreras, pero en <strong>Industrial el tope es 34 hs</strong>: la podés pedir si lo que adeudás suma <strong>34 hs semanales o menos</strong>.</p>
+  <ol class="steps"><li>Tildá las obligatorias que <strong>todavía no cursaste</strong>.</li><li>Tildá las electivas que <strong>ya cursaste</strong>.</li><li>Mirá el resultado.</li></ol>
+ </div>
+ <div class="logos">
+  <img src="img/Consejeros2.png" alt="Consejeros Departamentales de Ingeniería Industrial">
+  <img class="aeti" src="img/aeti-logo2.jpg" alt="AETI">
+ </div>
+</header>
+
+<main class="wrap">
+  <div>
+    <section>
+      <h2>Paso 1 · Obligatorias que todavía no cursé</h2>
+      <p class="hint">Marcá solo las que te faltan. Si no te falta ninguna, dejá todo sin marcar. No te olvides de Proyecto Final.</p>
+      <div class="tools">
+        <input type="search" id="q" placeholder="Buscar materia…" aria-label="Buscar materia">
+        <button class="btn" id="clr" type="button">Desmarcar todo</button>
+      </div>
+      <div class="list" id="ob"></div>
+    </section>
+
+    <section>
+      <h2>Paso 2 · Electivas que ya cursé</h2>
+      <p class="hint">La carrera pide 10 hs de electivas. Lo que te falte para llegar a 10 cuenta como adeudado. Si no cursaste ninguna, adeudás las 10.</p>
+      <div class="list" id="el"></div>
+      <form class="add" id="addf">
+        <input type="text" id="an" placeholder="Otra electiva (nombre)" aria-label="Nombre de otra electiva">
+        <input type="number" id="ah" min="1" max="10" step="1" placeholder="Hs" aria-label="Horas semanales">
+        <button class="btn" type="submit">Agregar</button>
+      </form>
+    </section>
+  </div>
+
+  <aside class="panel" aria-live="polite">
+    <p class="lab">Resultado · horas que adeudás</p>
+    <p class="big num"><span id="tot">10</span> <small>hs (tope 34)</small></p>
+    <p class="eq" id="eq"></p>
+    <div class="meter" id="mt"><i id="bar"></i><b id="mk"></b></div>
+    <div class="scale"><span>0</span><span>tope 34 hs</span></div>
+    <div class="verdict" id="vd"></div>
+    <div class="rows">
+      <div><span>Obligatorias adeudadas</span><span class="num" id="r1">0 hs</span></div>
+      <div><span>Electivas cursadas</span><span class="num" id="r2">0 hs</span></div>
+      <div><span>Electivas faltantes (de 10)</span><span class="num" id="r3">10 hs</span></div>
+    </div>
+    <p class="warn" id="pf" hidden>Ojo: no marcaste Proyecto Final. Si todavía no lo cursaste, sumá sus 6 hs.</p>
+  </aside>
+</main>
+
+<footer class="foot">
+  <div class="credit">
+    <img src="img/Consejeros2.png" alt="">
+    <p>Una herramienta de los <strong>Consejeros Departamentales de Ingeniería Industrial</strong> de <strong>AETI</strong>, UTN FRC.</p>
+    <img src="img/aeti-logo2.jpg" alt="">
+  </div>
+  <p>Cálculo: horas adeudadas = horas semanales de las obligatorias que no cursaste + (10 − horas de electivas cursadas, mínimo 0). En Ingeniería Industrial, si el total es 34 hs o menos podés pedir la excepción de 30 hs; si es más de 34, no.</p>
+  <p>Herramienta no oficial de la facultad, hecha por estudiantes para estudiantes. Confirmá siempre con el Departamento de Ingeniería Industrial antes de inscribirte. No se guarda ningún dato.</p>
+</footer>
+
+<script>
+{
+const LIM = 34, ELEC_REQ = 10;
+const OB = [
+ ["Análisis Matemático I",5],["Química General",5],["Sistemas de Representación",3],["Informática I",3],
+ ["Pensamiento Sistémico",3],["Física I",5],["Álgebra y Geometría Analítica",5],["Ingeniería y Sociedad",2],
+ ["Análisis Matemático II",5],["Administración General",4],["Probabilidad y Estadística",3],["Ciencia de los Materiales",4],
+ ["Física II",5],["Economía General",4],["Informática II",3],["Inglés I",2],
+ ["Costos y Presupuestos",3],["Estudio del Trabajo",4],["Comercialización",3],["Termodinámica y Máquinas Térmicas",4],
+ ["Estática y Resistencia de Materiales",4],["Mecánica de los Fluidos",3],["Economía de la Empresa",3],["Electrotecnia y Máquinas Eléctricas",5],
+ ["Análisis Numérico y Cálculo Avanzado",2],["Seguridad, Higiene e Ingeniería Ambiental",3],["Investigación Operativa",4],["Procesos Industriales",5],
+ ["Mecánica y Mecanismos",3],["Evaluación de Proyectos",5],["Planificación y Control de la Producción",4],["Diseño de Producto",2],
+ ["Inglés II",2],["Instalaciones Industriales",3],["Legislación",2],["Mantenimiento",3],
+ ["Manejo de Materiales y Distribución de Planta",3],["Comercio Exterior",3],["Relaciones Industriales",3],["Ingeniería en Calidad",3],
+ ["Control de Gestión",3],["Proyecto Final",6]
+];
+const EL = [
+ ["Gestión Ambiental",2],["Gestión de Proyectos",2],["Gestión Emprendedora",2],["Logística",2],["Política Económica",2],
+ ["Energías Renovables",2],["Gestión del Conocimiento",2],["Innovación y Economía Crítica",2],["Coaching de Formadores",3],
+ ["Simulación",3],["Análisis de Datos",2],["Sustentabilidad y Nuevas Economías",2],["CNH In Situ",2],
+ ["Psicoingeniería",2],["Metodologías Ágiles",2],["Innovación Estratégica",2]
+];
+const PF = OB.length - 1;
+const ob = new Set(), el = new Set(), extra = [];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm = s => s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+
+const item = (key, n, name, h, on, cls="") =>
+  `<label class="it${on?" on":""}${cls}"><input type="checkbox" data-k="${key}"${on?" checked":""}>` +
+  (n ? `<span class="n">${n}</span>` : "") +
+  `<span class="t">${esc(name)}</span><span class="h">${h} hs</span></label>`;
+
+function drawOb(){
+  const q = norm($("q").value.trim());
+  const html = OB.map(([n,h],i) => (!q || norm(n).includes(q) || String(i+1)===q)
+    ? item("o"+i, i+1, n, h, ob.has(i), i===PF?" pf":"") : "").join("");
+  $("ob").innerHTML = html || `<p class="empty">No hay materias que coincidan.</p>`;
+}
+function drawEl(){
+  $("el").innerHTML = EL.map(([n,h],i) => item("e"+i, 0, n, h, el.has(i))).join("") +
+    extra.map((x,i) => item("x"+i, 0, x.n, x.h, x.on)).join("");
+}
+function calc(){
+  let a = 0; ob.forEach(i => a += OB[i][1]);
+  let e = 0; el.forEach(i => e += EL[i][1]); extra.forEach(x => { if (x.on) e += x.h; });
+  const falt = Math.max(0, ELEC_REQ - e), tot = a + falt, ok = tot <= LIM;
+  $("tot").textContent = tot;
+  $("r1").textContent = a + " hs"; $("r2").textContent = e + " hs"; $("r3").textContent = falt + " hs";
+  const max = Math.max(LIM * 1.25, tot);
+  $("bar").style.width = Math.min(100, tot / max * 100) + "%";
+  $("mk").style.left = (LIM / max * 100) + "%";
+  $("mt").classList.toggle("over", !ok);
+  const vd = $("vd");
+  vd.className = "verdict " + (ok ? "ok" : "no");
+  vd.innerHTML = ok
+    ? `✓ Podés pedir la excepción de 30 hs<span>Adeudás ${tot} hs, que es 34 o menos${tot<LIM?` (te sobran ${LIM - tot} hs)`:""}.</span>`
+    : `✗ No podés pedir la excepción de 30 hs<span>Adeudás ${tot} hs y el tope en Industrial es 34: te pasás por ${tot - LIM} hs.</span>`;
+  $("eq").textContent = `${a} hs de obligatorias + ${falt} hs de electivas que te faltan = ${tot} hs`;
+  $("pf").hidden = ob.has(PF) || ob.size === 0;
+}
+
+document.addEventListener("change", ev => {
+  const k = ev.target.dataset && ev.target.dataset.k; if (!k) return;
+  const i = +k.slice(1), on = ev.target.checked;
+  if (k[0]==="o") on ? ob.add(i) : ob.delete(i);
+  else if (k[0]==="e") on ? el.add(i) : el.delete(i);
+  else extra[i].on = on;
+  ev.target.closest(".it").classList.toggle("on", on);
+  calc();
+});
+$("q").addEventListener("input", drawOb);
+$("clr").addEventListener("click", () => { ob.clear(); el.clear(); extra.forEach(x => x.on = false); drawOb(); drawEl(); calc(); });
+$("addf").addEventListener("submit", ev => {
+  ev.preventDefault();
+  const n = $("an").value.trim(), h = Math.round(+$("ah").value);
+  if (!n || !(h >= 1 && h <= 10)) { (!n ? $("an") : $("ah")).focus(); return; }
+  extra.push({n, h, on:true}); $("an").value = ""; $("ah").value = "";
+  drawEl(); calc();
+});
+
+drawOb(); drawEl(); calc();
+}
+</script>
+</body>
+</html>
